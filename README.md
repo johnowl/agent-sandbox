@@ -293,3 +293,7 @@ Do not add Git permissions to the Copilot token.
 - More than one Git repository or account per sandbox.
 - Hosts other than macOS.
 - IDEs other than VS Code.
+
+## License
+
+This project uses the [MIT License](LICENSE).
