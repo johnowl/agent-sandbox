@@ -1,0 +1,81 @@
+# GitHub Copilot CLI sandbox. Paths are relative to this folder (.devcontainer).
+name: sandbox-copilot
+
+services:
+  dev:
+    build: .
+    command: sleep infinity
+    volumes:
+      - ..:/workspace:cached
+      # The agent cannot change its own sandbox configuration.
+      - .:/workspace/.devcontainer:ro
+      # Git hooks and Git config run on the Mac, so they are read-only.
+      - ../.git/hooks:/workspace/.git/hooks:ro
+      - ../.git/config:/workspace/.git/config:ro
+      # Copilot CLI state: sessions, settings. No real credential.
+      - copilot-home:/home/vscode/.copilot
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    networks: [isolated]
+    depends_on: [proxy]
+    environment:
+      AGENT: copilot
+      HTTPS_PROXY: http://proxy:3128
+      HTTP_PROXY: http://proxy:3128
+      https_proxy: http://proxy:3128
+      http_proxy: http://proxy:3128
+      MAVEN_REPO_URL: ${MAVEN_REPO_URL}
+      # FAKE value. It has the format of a fine-grained token, so Copilot CLI accepts it.
+      # The proxy drops it and injects the real token.
+      COPILOT_GITHUB_TOKEN: github_pat_injected_by_proxy
+      GIT_TERMINAL_PROMPT: "0"
+      # Ignore any ~/.gitconfig that VS Code copies from the Mac
+      # (your identity, Keychain credential helpers).
+      GIT_CONFIG_GLOBAL: /dev/null
+      GIT_AUTHOR_NAME: ${GIT_AUTHOR_NAME}
+      GIT_AUTHOR_EMAIL: ${GIT_AUTHOR_EMAIL}
+      GIT_COMMITTER_NAME: ${GIT_AUTHOR_NAME}
+      GIT_COMMITTER_EMAIL: ${GIT_AUTHOR_EMAIL}
+
+  proxy:
+    image: mitmproxy/mitmproxy:12.2
+    # Fix the owner of the volumes, then run as the unprivileged mitmproxy user.
+    entrypoint: ["sh", "-c"]
+    command:
+      - >-
+        chown -R mitmproxy:mitmproxy /home/mitmproxy/.mitmproxy /logs &&
+        exec gosu mitmproxy env HOME=/home/mitmproxy
+        mitmweb --listen-port 3128 --web-host 0.0.0.0 --web-port 8081 --no-web-open-browser
+        --set termlog_verbosity=info -s /addon/filter.py
+    # Web UI (mitmweb) on the Mac loopback only. Get the access token with:
+    #   docker compose -f .devcontainer/docker-compose.yml logs proxy | grep token=
+    ports:
+      - "127.0.0.1:${MITMWEB_PORT:-8083}:8081"
+    volumes:
+      - ./filter.py:/addon/filter.py:ro
+      - ./core.py:/addon/core.py:ro
+      - ./rules.py:/addon/agent_rules.py:ro
+      - mitm-ca:/home/mitmproxy/.mitmproxy   # CA private key. Never mount it in the dev container.
+      - proxy-logs:/logs
+    environment:
+      MAVEN_HOST: ${MAVEN_HOST}
+      GITHUB_REPO: ${GITHUB_REPO}
+      PYTHONUNBUFFERED: "1"
+    secrets: [copilot_token]
+    networks: [isolated, external]
+
+networks:
+  isolated:
+    internal: true
+  external: {}
+
+volumes:
+  mitm-ca:
+  proxy-logs:
+  copilot-home:
+
+secrets:
+  # Fine-grained personal access token with the "Copilot Requests" permission (setup.sh).
+  # It lives outside the project. COPILOT_TOKEN_FILE overrides the path (for tests).
+  copilot_token:
+    file: ${COPILOT_TOKEN_FILE:-${HOME}/.config/agent-sandbox/copilot_token}

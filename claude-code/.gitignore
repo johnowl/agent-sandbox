@@ -1,0 +1,3 @@
+target/
+# Each person creates their own proxy CA with setup.sh.
+.devcontainer/mitm.crt

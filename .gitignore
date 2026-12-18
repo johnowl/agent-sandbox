@@ -1,0 +1,5 @@
+# Build output
+target/
+
+# Each person creates their own proxy CA with setup.sh. Never commit it.
+*/.devcontainer/mitm.crt

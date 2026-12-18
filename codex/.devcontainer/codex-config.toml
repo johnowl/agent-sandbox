@@ -1,0 +1,8 @@
+# Codex configuration inside the dev container.
+# The container is the sandbox: no direct network, no capabilities, only /workspace.
+# So the Codex internal sandbox (bubblewrap/landlock) is off.
+sandbox_mode = "danger-full-access"
+approval_policy = "on-request"
+
+[projects."/workspace"]
+trust_level = "trusted"

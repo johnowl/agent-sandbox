@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Maven settings for the dev container. All downloads go through the mirror and the proxy.
+     No passwords in this file. -->
+<settings xmlns="http://maven.apache.org/SETTINGS/1.2.0"
+          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+          xsi:schemaLocation="http://maven.apache.org/SETTINGS/1.2.0 https://maven.apache.org/xsd/settings-1.2.0.xsd">
+  <mirrors>
+    <mirror>
+      <id>allowed-repository</id>
+      <mirrorOf>*</mirrorOf>
+      <!-- MAVEN_REPO_URL comes from the agent's .env file (through docker-compose.yml). -->
+      <url>${env.MAVEN_REPO_URL}</url>
+    </mirror>
+  </mirrors>
+  <proxies>
+    <proxy>
+      <id>audited-proxy-https</id>
+      <active>true</active>
+      <protocol>https</protocol>
+      <host>proxy</host>
+      <port>3128</port>
+    </proxy>
+    <proxy>
+      <id>audited-proxy-http</id>
+      <active>true</active>
+      <protocol>http</protocol>
+      <host>proxy</host>
+      <port>3128</port>
+    </proxy>
+  </proxies>
+</settings>

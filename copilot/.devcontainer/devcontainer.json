@@ -1,0 +1,25 @@
+{
+  "name": "Agent sandbox (GitHub Copilot CLI)",
+  "dockerComposeFile": "docker-compose.yml",
+  "service": "dev",
+  "runServices": ["dev", "proxy"],
+  "workspaceFolder": "/workspace",
+  "remoteUser": "vscode",
+  "shutdownAction": "stopCompose",
+  "initializeCommand": "bash .devcontainer/verify.sh",
+  "containerEnv": {
+    "SSH_AUTH_SOCK": ""
+  },
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "vscjava.vscode-java-pack"
+      ],
+      "settings": {
+        "dev.containers.copyGitConfig": false,
+        "dev.containers.gitCredentialHelperConfigLocation": "none",
+        "remote.downloadExtensionsLocally": true
+      }
+    }
+  }
+}
