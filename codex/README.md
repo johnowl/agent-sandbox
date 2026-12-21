@@ -38,8 +38,19 @@ From VS Code:
 2. Run **Dev Containers: Reopen in Container**.
 3. Click the OpenAI icon in the sidebar (extension **Codex – OpenAI's coding agent**).
 
-Do not use **Chat with Codex** in the Copilot chat. It needs your GitHub credentials in the container.
 If the Codex panel asks you to sign in, do not sign in there. Run `setup.sh` again instead.
+
+## Use the Codex extension, not the VS Code Chat panel
+
+Codex works in VS Code only through the separate extension **Codex – OpenAI's coding agent**.
+It has its own panel. It does not work in the native Chat panel of VS Code.
+
+- **Codex extension**: it runs the same Codex CLI that is in the dev container.
+  It reads the fake `auth.json`, and the proxy adds the real ChatGPT token. No real credential is in the container.
+- **Native Chat panel** (for example **Chat with Codex**): it goes through GitHub Copilot.
+  It uses the GitHub sign-in of VS Code, so VS Code gives your real GitHub token to the dev container.
+  The proxy also blocks the GitHub endpoints that it needs.
+  For the details, see [The VS Code Chat panel does not work](../copilot/README.md#the-vs-code-chat-panel-does-not-work).
 
 ## Approve the configuration
 

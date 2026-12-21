@@ -211,6 +211,9 @@ The sandbox does not protect against these risks:
    The Mac browser has full internet access, so this is a path out that skips the proxy.
    The audit reports these bridges as `FAIL`.
    For sensitive work, run the agent from the terminal. Open VS Code on the Mac without **Reopen in Container**.
+   VS Code also gives your GitHub sign-in token to extensions in the container that ask for it, for example the Chat panel.
+   For this reason, the native Chat panel of VS Code does not work in the sandboxes. Use the agent CLI or the agent's own extension.
+   See [The VS Code Chat panel does not work](copilot/README.md#the-vs-code-chat-panel-does-not-work).
 2. **The model channel.** The agent sends prompts to the model provider. A prompt can contain any file from the project.
 3. **Provider web search.** Some agents have a web search tool that runs on the provider's servers.
    These requests do not go through the proxy. A web page can also contain hidden instructions (prompt injection).
@@ -284,6 +287,7 @@ Do not add Git permissions to the Copilot token.
 | VS Code does not offer **Reopen in Container** | Open the agent folder (for example `codex/`), not the repository root. |
 | `pull access denied` or `No such image: sandbox-<agent>-dev:local` | Run `.devcontainer/setup.sh` first. It builds the dev image. |
 | VS Code: `additional privileges requested: --allow=fs.read=...` | Your `.devcontainer/` folder is from an old version that let VS Code build the image. Update it and run `.devcontainer/setup.sh`. |
+| VS Code Chat: `Personal Access Tokens are not supported for this endpoint` | Expected. The native Chat panel does not work in the sandbox. Run the agent in the terminal. See [copilot/README.md](copilot/README.md#the-vs-code-chat-panel-does-not-work). |
 | VS Code stops with an `initializeCommand` error | The sandbox configuration changed, or you did not approve it yet. Run `.devcontainer/verify.sh` in a terminal. |
 | `No space left on device` when the proxy starts | Free disk space in Docker Desktop, for example `docker builder prune`. If the CA is damaged, remove the `<sandbox>_mitm-ca` volume and run `setup.sh` again. |
 | The agent shows "Reconnecting..." or an authentication error | Look for `BLOCK` lines in the proxy log. The agent may need a path that the rules do not allow yet. |
