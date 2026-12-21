@@ -28,6 +28,10 @@ COPILOT_API_ALLOWED = {
     ("POST", "/responses"),
     ("POST", "/v1/messages"),
     ("GET", "/models"),
+    # Service metadata. Copilot CLI reads it before it loads the model list.
+    ("GET", "/meta"),
+    # Automatic model selection. Copilot Free can only use this mode.
+    ("POST", "/auto"),
 }
 COPILOT_API_GET_PREFIXES = ("/models/",)
 
@@ -36,6 +40,10 @@ COPILOT_API_GET_PREFIXES = ("/models/",)
 GITHUB_API_ALLOWED = {
     ("GET", "/user"),
     ("GET", "/copilot_internal/user"),
+    # Copilot policies of your account. Without them, Copilot CLI stops with
+    # "Access denied by policy settings".
+    ("GET", "/copilot_internal/managed_settings"),
+    ("GET", "/copilot_internal/team_customizations"),
 }
 
 
