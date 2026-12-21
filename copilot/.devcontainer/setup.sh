@@ -38,7 +38,7 @@ echo "==> 2. Copy the public CA certificate (not the private key) to mitm.crt."
 dc cp proxy:/home/mitmproxy/.mitmproxy/mitmproxy-ca-cert.pem mitm.crt
 
 echo "==> 3. Build the dev image."
-dc build dev
+docker build -t sandbox-copilot-dev:local .
 
 echo "==> 4. Start the dev container."
 dc up -d dev

@@ -25,7 +25,7 @@ echo "==> 2. Copy the public CA certificate (not the private key) to mitm.crt."
 dc cp proxy:/home/mitmproxy/.mitmproxy/mitmproxy-ca-cert.pem mitm.crt
 
 echo "==> 3. Build the dev image."
-dc build dev
+docker build -t sandbox-codex-dev:local .
 
 echo "==> 4. Codex ChatGPT sign-in. The token stays in the proxy volume only."
 if dc exec -T proxy test -f /codex-auth/auth.json; then

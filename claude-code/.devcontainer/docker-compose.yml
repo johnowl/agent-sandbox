@@ -3,7 +3,10 @@ name: sandbox-claude-code
 
 services:
   dev:
-    build: .
+    # setup.sh builds this image. VS Code only starts it and never builds it,
+    # so no build can skip verify.sh.
+    image: sandbox-claude-code-dev:local
+    pull_policy: never
     command: sleep infinity
     volumes:
       - ..:/workspace:cached

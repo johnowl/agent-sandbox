@@ -69,7 +69,7 @@ All agent folders have the same layout:
 └── .devcontainer/             The sandbox. Read-only inside the dev container.
     ├── devcontainer.json      VS Code Dev Containers configuration
     ├── docker-compose.yml     The dev and proxy services
-    ├── Dockerfile             Java 21, Maven, the agent
+    ├── Dockerfile             Java 21, Maven, the agent (setup.sh builds it, VS Code does not)
     ├── .env                   Settings (no secrets)
     ├── setup.sh               Sets up the sandbox on the Mac
     ├── verify.sh              Stops the sandbox from starting with a configuration that you did not approve
@@ -99,7 +99,8 @@ If you change one of them, copy the change to the other folders.
 
 Each agent folder has a README with the exact steps.
 
-Run `setup.sh` before you open the folder in VS Code. The image build needs `mitm.crt`, and `setup.sh` creates it.
+Run `setup.sh` before you open the folder in VS Code. `setup.sh` builds the dev image.
+VS Code does not build images: it only starts the image that `setup.sh` built.
 
 ## How credentials work
 
@@ -281,7 +282,8 @@ Do not add Git permissions to the Copilot token.
 | Problem | Solution |
 |---|---|
 | VS Code does not offer **Reopen in Container** | Open the agent folder (for example `codex/`), not the repository root. |
-| The image build fails: `mitm.crt` not found | Run `.devcontainer/setup.sh` first. |
+| `pull access denied` or `No such image: sandbox-<agent>-dev:local` | Run `.devcontainer/setup.sh` first. It builds the dev image. |
+| VS Code: `additional privileges requested: --allow=fs.read=...` | Your `.devcontainer/` folder is from an old version that let VS Code build the image. Update it and run `.devcontainer/setup.sh`. |
 | VS Code stops with an `initializeCommand` error | The sandbox configuration changed, or you did not approve it yet. Run `.devcontainer/verify.sh` in a terminal. |
 | `No space left on device` when the proxy starts | Free disk space in Docker Desktop, for example `docker builder prune`. If the CA is damaged, remove the `<sandbox>_mitm-ca` volume and run `setup.sh` again. |
 | The agent shows "Reconnecting..." or an authentication error | Look for `BLOCK` lines in the proxy log. The agent may need a path that the rules do not allow yet. |
