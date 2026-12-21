@@ -8,28 +8,61 @@ For the full design, see the [main README](../README.md).
 
 ## Set up
 
-You need a GitHub Copilot subscription.
+You need a GitHub Copilot plan. The Copilot Free plan also works.
+On the Business or Enterprise plan, your administrator must allow Copilot CLI.
 
-1. Create a fine-grained personal access token at
-   https://github.com/settings/personal-access-tokens/new:
-   - **Resource owner**: your personal account. Organization-owned tokens do not work.
-   - **Permissions**: Account permissions > **Copilot Requests**. Add nothing else.
-   - **Expiration**: short, for example 30 days.
+Run this command in this folder:
 
-   The Copilot Free plan also works. On the Business or Enterprise plan, your administrator must allow Copilot CLI.
-2. Run this command in this folder:
+```bash
+.devcontainer/setup.sh
+```
 
-   ```bash
-   .devcontainer/setup.sh
-   ```
+The script signs you in to GitHub with a device code, like the Codex sandbox:
 
-3. Paste the token when the script asks for it. The screen does not show it.
+1. It shows a link (https://github.com/login/device) and a code.
+2. Open the link on your Mac, sign in to GitHub, and enter the code.
+3. The script continues when you approve the sign-in.
 
-The script saves the token in `~/.config/agent-sandbox/copilot_token`.
-This file is outside the project. Docker Compose gives it to the proxy only.
+You do not create, copy, or paste a token.
+
+The sign-in runs in a separate container (`copilot-login`), which has no access to your project.
+Copilot CLI saves the real token in the `copilot-auth` volume. Only the proxy mounts this volume.
 The dev container has `COPILOT_GITHUB_TOKEN=github_pat_injected_by_proxy`, which is a fake token.
 
-Classic tokens (`ghp_...`) do not work with Copilot CLI.
+To sign in again, for example with another account, remove the volume and run `setup.sh` again:
+
+```bash
+docker compose -f .devcontainer/docker-compose.yml down
+docker volume rm sandbox-copilot_copilot-auth
+.devcontainer/setup.sh
+```
+
+### Risk: the sign-in token has broad permissions
+
+The device code sign-in is easier, but its token can do more than a token that you create by hand:
+
+| | Device code sign-in (this sandbox) | Fine-grained personal access token |
+|---|---|---|
+| Steps for you | Open a link, enter a code | Create a token on GitHub, copy it, paste it |
+| Works with company SSO and token policies | Yes | Only if your organization allows personal access tokens |
+| Token | OAuth token of the Copilot CLI app (`gho_...`) | `github_pat_...` |
+| Permissions | `repo`, `read:org`, `read:user`, `gist`, `codespace`, `write:plugin_gateway_connections` | Copilot Requests only |
+| Expiration | None. It is valid until you revoke it. | You choose, for example 30 days |
+| If the token leaks | Read and write access to **all your repositories**, including private and company repositories | Copilot requests only |
+
+The sandbox keeps the token away from the agent:
+
+- The token is only in the `copilot-auth` volume. The dev container never mounts it.
+- The proxy sends the token only to the Copilot paths in [Allowed hosts](#allowed-hosts).
+  The agent cannot use it to read or change your repositories.
+
+The risk is outside the agent: anyone who can read Docker volumes on your Mac can read the token.
+To limit the risk:
+
+- Revoke the token when you stop using the sandbox: https://github.com/settings/applications >
+  **Authorized OAuth Apps** > **GitHub Copilot CLI** > **Revoke**.
+  This also signs out Copilot CLI on your Mac, if you use it there.
+- Do not add paths of `api.github.com` to `rules.py` unless you need them. Each new path is something that the token can do.
 
 ## Use Copilot CLI
 
@@ -50,20 +83,18 @@ Copilot CLI and the Chat panel use different credentials:
 
 | | Copilot CLI (terminal) | VS Code Chat panel |
 |---|---|---|
-| Credential | Fine-grained personal access token | OAuth token from your VS Code GitHub sign-in |
+| Credential | OAuth token of the Copilot CLI app, from the device code sign-in | OAuth token from your VS Code GitHub sign-in |
 | Where the real token is | In the proxy only | In the dev container (VS Code gives it to the Chat extension) |
-| Permissions | Copilot Requests only | All scopes that your VS Code extensions asked for, often `repo` and `workflow` |
-| Expiration | Short (you choose) | Until you revoke it |
 
 When you send a message in the Chat panel, this happens:
 
 1. The Chat extension tries to exchange your OAuth token for a Copilot token
    (`GET api.github.com/copilot_internal/v2/token`). The proxy blocks this request.
-2. The extension calls the model API. The proxy removes the OAuth token and adds the personal access token.
-3. GitHub rejects the request: `Personal Access Tokens are not supported for this endpoint`.
+2. The extension calls the model API. The proxy removes the token of VS Code and adds the token of the sandbox.
+3. GitHub rejects the request, because the token of the sandbox is not the token that the Chat extension expects.
 
-The proxy could let your OAuth token pass. We do not do this: the real token would be in the dev container,
-and it can read and write all your repositories. The personal access token can only send Copilot requests.
+The proxy could let the VS Code token pass. We do not do this: the real token would be in the dev container,
+and it can read and write all your repositories.
 
 The built-in **Copilot CLI sessions** of VS Code Chat have the same problem.
 They use the VS Code GitHub sign-in, not the token of the sandbox.

@@ -1,19 +1,24 @@
-"""Proxy rules for GitHub Copilot CLI (fine-grained personal access token).
+"""Proxy rules for GitHub Copilot CLI (GitHub sign-in with a device code).
 
-The token is a fine-grained personal access token with only the "Copilot Requests"
-permission. The dev container has a fake COPILOT_GITHUB_TOKEN. The proxy replaces it
+setup.sh runs `copilot login --device-code` in the copilot-login service. Copilot CLI
+saves the real OAuth token (gho_...) in /copilot-auth/config.json. Only the proxy mounts
+this volume. The dev container has a fake COPILOT_GITHUB_TOKEN. The proxy replaces it
 with the real token on the Copilot hosts below.
-The real token lives in /run/secrets/copilot_token. Only the proxy gets this secret.
+
+The real token has broad permissions (for example `repo`: read and write access to all
+your repositories). For this reason, the proxy allows only the Copilot paths below.
 
 The allowed paths come from the proxy logs. Add a path only after you see it blocked
 and you understand why Copilot CLI needs it.
 """
 
+import json
+
 from mitmproxy import http
 
 import core
 
-TOKEN_FILE = "/run/secrets/copilot_token"
+AUTH_FILE = "/copilot-auth/config.json"
 
 # Copilot model API. Copilot CLI may use the plan-specific host
 # (individual, business, or enterprise).
@@ -35,8 +40,8 @@ COPILOT_API_ALLOWED = {
 }
 COPILOT_API_GET_PREFIXES = ("/models/",)
 
-# api.github.com: only the Copilot account endpoints. The token has no other
-# permission, but we still allow only what Copilot CLI needs.
+# api.github.com: only the Copilot account endpoints. The token can do much more
+# (for example, read your repositories), so we allow only what Copilot CLI needs.
 GITHUB_API_ALLOWED = {
     ("GET", "/user"),
     ("GET", "/copilot_internal/user"),
@@ -47,9 +52,24 @@ GITHUB_API_ALLOWED = {
 }
 
 
+def _read_token() -> str:
+    """Return the token of the last signed-in user from the Copilot CLI config file."""
+    with open(AUTH_FILE, encoding="utf-8") as f:
+        # The file starts with // comment lines. JSON does not allow comments.
+        config = json.loads("".join(line for line in f if not line.lstrip().startswith("//")))
+    tokens = config.get("authTokens") or {}
+    user = config.get("lastLoggedInUser") or {}
+    key = f"{user.get('host')}:{user.get('login')}"
+    entry = tokens.get(key) or next(iter(tokens.values()), {})
+    token = (entry.get("token") or "").strip()
+    if not token:
+        raise ValueError("no token in Copilot sign-in file")
+    return token
+
+
 def _inject(flow: http.HTTPFlow, reason: str) -> None:
     try:
-        token = core.read_secret(TOKEN_FILE)
+        token = _read_token()
     except (OSError, ValueError) as e:
         return core.block(flow, f"Copilot credential not available in proxy ({type(e).__name__})")
     flow.request.headers["Authorization"] = f"Bearer {token}"

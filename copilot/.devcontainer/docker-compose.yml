@@ -28,8 +28,8 @@ services:
       https_proxy: http://proxy:3128
       http_proxy: http://proxy:3128
       MAVEN_REPO_URL: ${MAVEN_REPO_URL}
-      # FAKE value. It has the format of a fine-grained token, so Copilot CLI accepts it.
-      # The proxy drops it and injects the real token.
+      # FAKE value. Copilot CLI accepts a value in this format.
+      # The proxy drops it and injects the real token from the copilot-auth volume.
       COPILOT_GITHUB_TOKEN: github_pat_injected_by_proxy
       GIT_TERMINAL_PROMPT: "0"
       # Ignore any ~/.gitconfig that VS Code copies from the Mac
@@ -46,7 +46,7 @@ services:
     entrypoint: ["sh", "-c"]
     command:
       - >-
-        chown -R mitmproxy:mitmproxy /home/mitmproxy/.mitmproxy /logs &&
+        chown -R mitmproxy:mitmproxy /home/mitmproxy/.mitmproxy /logs /copilot-auth &&
         exec gosu mitmproxy env HOME=/home/mitmproxy
         mitmweb --listen-port 3128 --web-host 0.0.0.0 --web-port 8081 --no-web-open-browser
         --set termlog_verbosity=info -s /addon/filter.py
@@ -60,12 +60,32 @@ services:
       - ./rules.py:/addon/agent_rules.py:ro
       - mitm-ca:/home/mitmproxy/.mitmproxy   # CA private key. Never mount it in the dev container.
       - proxy-logs:/logs
+      - copilot-auth:/copilot-auth           # Real GitHub sign-in of Copilot CLI. Only the proxy mounts it.
     environment:
       MAVEN_HOST: ${MAVEN_HOST}
       GITHUB_REPO: ${GITHUB_REPO}
       PYTHONUNBUFFERED: "1"
-    secrets: [copilot_token]
     networks: [isolated, external]
+
+  # GitHub sign-in for Copilot CLI (device code). A person runs it once (setup.sh).
+  # It writes directly to the copilot-auth volume, which only the proxy mounts.
+  # It does not start with the environment (profile "login").
+  copilot-login:
+    image: sandbox-copilot-dev:local
+    pull_policy: never
+    profiles: [login]
+    environment:
+      COPILOT_HOME: /copilot-auth
+    volumes:
+      - copilot-auth:/copilot-auth
+    networks: [external]
+    # A container has no system credential store. storeTokenPlaintext tells Copilot CLI
+    # to save the token in /copilot-auth/config.json.
+    entrypoint: ["sh", "-c"]
+    command:
+      - >-
+        printf '{"storeTokenPlaintext": true}\n' > /copilot-auth/settings.json &&
+        exec copilot login --device-code
 
 networks:
   isolated:
@@ -76,9 +96,4 @@ volumes:
   mitm-ca:
   proxy-logs:
   copilot-home:
-
-secrets:
-  # Fine-grained personal access token with the "Copilot Requests" permission (setup.sh).
-  # It lives outside the project. COPILOT_TOKEN_FILE overrides the path (for tests).
-  copilot_token:
-    file: ${COPILOT_TOKEN_FILE:-${HOME}/.config/agent-sandbox/copilot_token}
+  copilot-auth:

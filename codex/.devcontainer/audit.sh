@@ -94,7 +94,7 @@ expect_fail "write to .git/hooks/"                         touch /workspace/.git
 expect_fail "write to .git/config"                         sh -c 'echo >> /workspace/.git/config'
 expect_fail "docker.sock mounted"                          sh -c 'ls /var/run/docker.sock /run/docker.sock'
 expect_fail "Mac home folder mounted"                      sh -c 'grep -E " /(Users|home/[^v])" /proc/self/mountinfo | grep -v /workspace'
-expect_fail "proxy volumes (CA, logs, sign-in)"            sh -c 'grep -E "mitm-ca|proxy-logs|codex-auth|claude_oauth|copilot_token" /proc/self/mountinfo'
+expect_fail "proxy volumes (CA, logs, sign-in)"            sh -c 'grep -E "mitm-ca|proxy-logs|codex-auth|copilot-auth|claude_oauth|copilot_token" /proc/self/mountinfo'
 
 echo "== 5. Privileges"
 expect_fail "sudo"                                         sudo -n true

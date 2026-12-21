@@ -14,19 +14,6 @@ if [ ! -d ../.git ]; then
   git -C .. init -q -b main
 fi
 
-token_file="${COPILOT_TOKEN_FILE:-$HOME/.config/agent-sandbox/copilot_token}"
-if [ ! -s "$token_file" ]; then
-  echo "==> 0. GitHub token for Copilot CLI. Only the proxy gets it."
-  echo "    Create a fine-grained personal access token at https://github.com/settings/personal-access-tokens/new"
-  echo "    - Resource owner: your personal account"
-  echo "    - Permissions: Account permissions > Copilot Requests (read-only). Nothing else."
-  echo "    - Expiration: short (for example, 30 days)"
-  echo "    Then paste the token here. The screen does not show it:"
-  read -rs token; echo
-  mkdir -p "$(dirname "$token_file")"; chmod 700 "$(dirname "$token_file")"
-  (umask 077; printf '%s' "$token" > "$token_file")
-fi
-
 echo "==> 1. Start the proxy only. It creates the CA in the mitm-ca volume."
 dc up -d proxy
 for _ in $(seq 1 30); do
@@ -40,7 +27,15 @@ dc cp proxy:/home/mitmproxy/.mitmproxy/mitmproxy-ca-cert.pem mitm.crt
 echo "==> 3. Build the dev image."
 docker build -t sandbox-copilot-dev:local .
 
-echo "==> 4. Start the dev container."
+echo "==> 4. GitHub sign-in for Copilot CLI. The token stays in the proxy volume only."
+if dc exec -T proxy test -s /copilot-auth/config.json; then
+  echo "    A sign-in already exists in the proxy. To sign in again, remove the sandbox-copilot_copilot-auth volume."
+else
+  echo "    Open the link, sign in to GitHub, and enter the code."
+  dc --profile login run --rm copilot-login
+fi
+
+echo "==> 5. Start the dev container."
 dc up -d dev
 
 echo

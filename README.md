@@ -12,7 +12,7 @@ Copy one folder to start your own project.
 |---|---|---|---|
 | [Codex CLI](https://github.com/openai/codex) | [`codex/`](codex/) | ChatGPT sign-in | http://127.0.0.1:8081 |
 | [Claude Code](https://docs.anthropic.com/en/docs/claude-code) | [`claude-code/`](claude-code/) | Claude Pro or Max token | http://127.0.0.1:8082 |
-| [GitHub Copilot CLI](https://docs.github.com/en/copilot/how-tos/copilot-cli) | [`copilot/`](copilot/) | Fine-grained GitHub token | http://127.0.0.1:8083 |
+| [GitHub Copilot CLI](https://docs.github.com/en/copilot/how-tos/copilot-cli) | [`copilot/`](copilot/) | GitHub sign-in (device code) | http://127.0.0.1:8083 |
 
 ## Terms
 
@@ -111,12 +111,16 @@ the proxy removes the client credential and adds the real token.
 |---|---|---|
 | Codex | `auth.json` in the `codex-auth` volume. Only the proxy mounts it. | `~/.codex/auth.json` with unsigned tokens |
 | Claude Code | `~/.config/agent-sandbox/claude_oauth_token` on the Mac, given to the proxy as a secret | `CLAUDE_CODE_OAUTH_TOKEN=injected-by-proxy` |
-| Copilot CLI | `~/.config/agent-sandbox/copilot_token` on the Mac, given to the proxy as a secret | `COPILOT_GITHUB_TOKEN=github_pat_injected_by_proxy` |
+| Copilot CLI | `config.json` in the `copilot-auth` volume. Only the proxy mounts it. | `COPILOT_GITHUB_TOKEN=github_pat_injected_by_proxy` |
 
 Codex uses a sign-in that refreshes. The proxy refreshes the real token.
 If Codex in the dev container tries to refresh its token, the proxy answers with fake tokens.
 Use a separate sign-in for the sandbox. Do not copy `~/.codex/auth.json` from your Mac:
 each refresh replaces the refresh token, so a shared sign-in signs out one of the two copies.
+
+The Copilot CLI sign-in token does not expire, and it has broad permissions
+(read and write access to all your repositories). It never enters the dev container,
+and the proxy uses it only for Copilot requests. See [the Copilot README](copilot/README.md#risk-the-sign-in-token-has-broad-permissions).
 
 ## Configuration approval
 
